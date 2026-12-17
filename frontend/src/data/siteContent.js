@@ -30,6 +30,12 @@ export const CONTEXT_EXPLANATION = {
   desc: 'Model terpisah mengenali apakah pengguna sedang di dalam atau di luar ruangan, serta kondisi cuaca (cerah, berawan, hujan, atau pencahayaan minim), lalu menyesuaikan cara peringatan disampaikan. Ini perangkat opsional: bila modelnya tidak dipasang di server, bagian ini otomatis tidak muncul di aplikasi — bukan kekurangan, tapi desain yang memang bisa berjalan tanpanya.',
 };
 
+export const ABOUT_CONTENT = {
+  story: 'Pandu adalah alat navigasi asistif untuk pengguna low vision, dipakai lewat kamera HP atau kacamata pintar berbasis ESP32-CAM. Sistem mendeteksi rintangan di depan pengguna lalu mengucapkannya dalam Bahasa Indonesia. Pandu membantu, tetapi tidak menggantikan tongkat atau pendamping.',
+  accessibilityCommitment: 'Seluruh antarmuka memakai huruf Atkinson Hyperlegible, yang dirancang khusus agar lebih mudah dibedakan untuk pengguna low vision, dengan kontras tinggi di setiap halaman. Setiap tingkat peringatan (aman, awas, bahaya) juga punya bentuk ikon yang berbeda, bukan cuma warna berbeda — supaya pesan tetap jelas meski warnanya sulit dibedakan.',
+  credits: 'Proyek Pandu.',
+};
+
 export const FEATURES = [
   { title: 'Dua model digabung', desc: 'Hasil dua model YOLO digabung dengan aturan IoU agar deteksi lebih lengkap tanpa duplikat.' },
   { title: '30+ jenis rintangan', desc: 'Dari lubang jalan dan tangga sampai kendaraan dan pintu, dengan nama yang diucapkan dalam Bahasa Indonesia.' },
