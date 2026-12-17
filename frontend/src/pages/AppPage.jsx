@@ -67,7 +67,7 @@ export default function AppPage() {
     setStatLog([]);
     setSessionId((id) => id + 1);
     fb.reset();
-    fb.speak(next.source === 'video' ? 'Memutar video demo.' : 'Pandu aktif. Arahkan kamera ke depan.');
+    fb.speak(next.source === 'video' ? 'Memutar video demo.' : 'NavX aktif. Arahkan kamera ke depan.');
     det.start(next);
   }, [settings, update, det, fb]);
 
@@ -146,7 +146,7 @@ export default function AppPage() {
   const testVoice = () => {
     fb.beep('kiri', 'warning');
     setTimeout(() => fb.beep('kanan', 'warning'), 500);
-    fb.speak('Halo, ini suara Pandu. Lubang jalan kiri 3 meter, orang depan 2 meter.', { interrupt: true });
+    fb.speak('Halo, ini suara NavX. Lubang jalan kiri 3 meter, orang depan 2 meter.', { interrupt: true });
   };
 
   // Di luar mode kiosk, /aplikasi sudah dibungkus <main> oleh Layout — pakai <div> di sini
@@ -171,7 +171,7 @@ export default function AppPage() {
           </button>
         </header>
 
-        <p className="intro">Tonton hasil uji lapangan, atau coba deteksi rintangan langsung dari kamera perangkat Anda. Pandu membantu, tetapi tidak menggantikan tongkat atau pendamping.</p>
+        <p className="intro">Tonton hasil uji lapangan, atau coba deteksi rintangan langsung dari kamera perangkat Anda. NavX membantu, tetapi tidak menggantikan tongkat atau pendamping.</p>
 
         <div className="layout">
           <div className="col">

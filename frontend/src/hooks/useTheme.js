@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { resolveInitialTheme } from '../lib/theme.js';
 
-const KEY = 'pandu.theme.v1';
+const KEY = 'navx.theme.v1';
 const THEME_COLOR = { light: '#F8FAFC', dark: '#0B1220' };
 
 function applyTheme(theme) {

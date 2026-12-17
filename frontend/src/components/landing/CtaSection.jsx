@@ -8,7 +8,7 @@ export default function CtaSection() {
   const visible = useScrollReveal(ref);
   return (
     <section ref={ref} className={`cta-section reveal ${visible ? 'reveal--visible' : ''}`}>
-      <h2>Siap mencoba Pandu?</h2>
+      <h2>Siap mencoba NavX?</h2>
       <p>Buka alat secara langsung dengan kamera perangkat Anda, atau tonton video contoh.</p>
       <NavLink to={CTA_LINK.to} className="btn btn--main">{CTA_LINK.label}</NavLink>
     </section>

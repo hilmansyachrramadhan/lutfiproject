@@ -9,7 +9,7 @@ export default function Footer() {
           <NavLink key={to} to={to}>{label}</NavLink>
         ))}
       </nav>
-      <p>Pandu — proyek navigasi asistif berbasis computer vision.</p>
+      <p>NavX — proyek navigasi asistif berbasis computer vision.</p>
       <p>Dibangun dengan huruf Atkinson Hyperlegible dan kontras tinggi untuk pengguna low vision.</p>
     </footer>
   );
