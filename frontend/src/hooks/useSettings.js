@@ -14,7 +14,7 @@ export const DEFAULTS = {
   facing: 'environment',
   source: 'video', // 'camera' = kamera HP/laptop, 'stream' = stream kacamata
   streamUrl: 'http://192.168.4.1:81/stream',
-  serverUrl: '',
+  serverUrl: import.meta.env.VITE_SERVER_URL || '',
   preview: true,
 };
 

@@ -4,5 +4,7 @@ dist/
 __pycache__/
 *.pyc
 *.onnx
+!backend/best.onnx
+!backend/smart_glasses.onnx
 *.pt
 .superpowers/
