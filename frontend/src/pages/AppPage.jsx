@@ -7,6 +7,8 @@ import ContextChip from '../components/ContextChip';
 import ZoneRadar from '../components/ZoneRadar';
 import CameraView from '../components/CameraView';
 import SettingsSheet from '../components/SettingsSheet';
+import SessionStats from '../components/SessionStats';
+import { useSessionStats } from '../hooks/useSessionStats.js';
 import navxLogo from '../assets/navx-logo.png';
 import { KIOSK, FORCED } from '../lib/urlParams.js';
 
@@ -47,6 +49,7 @@ export default function AppPage() {
   const banner = bannerOf(det, settings.source);
   const detections = det.result?.detections ?? [];
   const isVideo = settings.source === 'video';
+  const stats = useSessionStats(log, running);
 
   // Satu sentuhan membuka izin suara browser, lalu memulai sumber yang dipilih.
   const begin = useCallback((patch = {}) => {
@@ -204,6 +207,8 @@ export default function AppPage() {
             </section>
 
             <ZoneRadar zones={det.result?.zones} detections={detections} />
+
+            <SessionStats {...stats} />
 
             {!KIOSK && (
               <section className="card">
