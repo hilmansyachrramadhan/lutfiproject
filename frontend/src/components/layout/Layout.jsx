@@ -1,5 +1,14 @@
 import { Outlet } from 'react-router-dom';
+import Navbar from './Navbar.jsx';
+import Footer from './Footer.jsx';
 
 export default function Layout() {
-  return <Outlet />;
+  return (
+    <>
+      <a href="#main" className="skip-link">Langsung ke konten</a>
+      <Navbar />
+      <main id="main"><Outlet /></main>
+      <Footer />
+    </>
+  );
 }

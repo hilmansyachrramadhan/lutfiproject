@@ -33,6 +33,30 @@ ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .modes button[aria-checked='true'] { background: var(--card); color: var(--indigo); box-shadow: var(--shadow); }
 .pill { background: var(--card); border: 1px solid var(--line); }
 .pill--on { background: #ccfbf1; border-color: #99f6e4; color: var(--teal); }
+
+/* Navbar/Footer (semua halaman kecuali mode kiosk) */
+.skip-link { position: absolute; left: 8px; top: -48px; z-index: 50; padding: 10px 16px; border-radius: 12px;
+  background: var(--indigo); color: #fff; font-weight: 700; transition: top .15s ease; }
+.skip-link:focus { top: 8px; }
+.navbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+  max-width: var(--maxw-page); margin: 0 auto; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
+.navbar__brand { display: flex; align-items: center; }
+.navbar__burger { display: none; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 700; }
+.nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-left: auto; }
+.nav-link { min-height: 44px; display: flex; align-items: center; padding: 0 10px; border-radius: 12px; font-weight: 700; color: var(--muted); text-decoration: none; }
+.nav-link--active { color: var(--indigo); background: #eef2ff; }
+:root[data-theme='dark'] .nav-link--active { background: #1e293b; }
+.nav-cta { text-decoration: none; }
+@media (max-width: 768px) {
+  .navbar__burger { display: block; }
+  .nav-links { display: none; width: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
+  .nav-links--open { display: flex; }
+}
+.footer { margin-top: 24px; padding: 28px 16px; background: var(--card); border-top: 1px solid var(--line);
+  display: grid; gap: 10px; justify-items: center; text-align: center; color: var(--muted); }
+.footer__links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.footer__links a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.page-placeholder { max-width: var(--maxw-page); margin: 0 auto; padding: 40px 16px; }
 .intro { max-width: 70ch; color: var(--muted); }
 .layout, .col { display: grid; gap: 16px; align-content: start; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
