@@ -9,9 +9,9 @@ import json
 import threading
 from pathlib import Path
 
-import cv2
 import numpy as np
 import onnxruntime as ort
+from PIL import Image
 
 from config import ALIAS, CONF_DEFAULT, IMG_SIZE, MERGE_IOU, MODELS
 
@@ -48,12 +48,35 @@ def _letterbox(img, new_shape, color=(114, 114, 114)):
     r = min(new_shape / h, new_shape / w)
     nw, nh = int(round(w * r)), int(round(h * r))
     if (w, h) != (nw, nh):
-        img = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_LINEAR)
+        img = np.asarray(Image.fromarray(img).resize((nw, nh), Image.Resampling.BILINEAR))
     dw, dh = new_shape - nw, new_shape - nh
     left, top = dw // 2, dh // 2
-    right, bottom = dw - left, dh - top
-    img = cv2.copyMakeBorder(img, top, bottom, left, right, cv2.BORDER_CONSTANT, value=color)
-    return img, r, left, top
+    canvas = np.full((new_shape, new_shape, 3), color, dtype=np.uint8)
+    canvas[top:top + nh, left:left + nw] = img
+    return canvas, r, left, top
+
+
+def _nms_xyxy(boxes: np.ndarray, scores: np.ndarray, iou_thr: float) -> list[int]:
+    """Greedy NMS murni NumPy agar backend tidak bergantung pada OpenCV di lingkungan serverless."""
+    order = scores.argsort()[::-1]
+    x1, y1, x2, y2 = boxes[:, 0], boxes[:, 1], boxes[:, 2], boxes[:, 3]
+    areas = np.maximum(0.0, x2 - x1) * np.maximum(0.0, y2 - y1)
+    keep = []
+    while order.size > 0:
+        i = int(order[0])
+        keep.append(i)
+        if order.size == 1:
+            break
+        rest = order[1:]
+        ix1 = np.maximum(x1[i], x1[rest])
+        iy1 = np.maximum(y1[i], y1[rest])
+        ix2 = np.minimum(x2[i], x2[rest])
+        iy2 = np.minimum(y2[i], y2[rest])
+        inter = np.maximum(0.0, ix2 - ix1) * np.maximum(0.0, iy2 - iy1)
+        union = areas[i] + areas[rest] - inter
+        iou_vals = np.where(union > 0, inter / union, 0.0)
+        order = rest[iou_vals <= iou_thr]
+    return keep
 
 
 class OnnxModel:
@@ -76,7 +99,7 @@ class OnnxModel:
     def infer(self, frame, boost):
         h0, w0 = frame.shape[:2]
         img, r, pad_x, pad_y = _letterbox(frame, self.imgsz)
-        rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
+        rgb = img[:, :, ::-1].astype(np.float32) / 255.0
         x = rgb.transpose(2, 0, 1)[None]
         pred = self.sess.run([self.out_name], {self.inp_name: np.ascontiguousarray(x)})[0][0].T  # (anchors, 4+nc)
         boxes_xywh_all, scores_all = pred[:, :4], pred[:, 4:]
@@ -104,9 +127,7 @@ class OnnxModel:
         for c in np.unique(cls_ids):
             m = cls_ids == c
             b, s = boxes_xyxy[m], confs[m]
-            b_xywh = np.stack([b[:, 0], b[:, 1], b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]], axis=1)
-            idxs = cv2.dnn.NMSBoxes(b_xywh.tolist(), s.tolist(), score_threshold=0.0, nms_threshold=NMS_IOU)
-            idxs = np.array(idxs).reshape(-1) if len(idxs) else np.array([], dtype=int)
+            idxs = _nms_xyxy(b, s, NMS_IOU)
             for i in idxs:
                 bx = b[i]
                 ox1 = max(0.0, min((bx[0] - pad_x) / r, w0))

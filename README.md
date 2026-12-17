@@ -87,3 +87,17 @@ Pada video ini slider sensitivitas dan kecepatan suara tidak berpengaruh (sudah 
 - Peringatan bahaya baru boleh memotong kalimat yang sedang diucapkan (`URGENT_GAP` di `config.py`).
 - Kalimat panjang dengan suara lambat menahan pengumuman berikutnya. Bila terasa lambat, naikkan kecepatan suara, atau kecilkan `MAX_ITEMS` dan `MAX_SPEECH` di `config.py`.
 - Mempercepat server: `INFER_SIZE=640` (lebih cepat, sedikit kurang akurat untuk objek kecil seperti lubang), `DEVICE=0` bila ada GPU.
+
+## Hosting di Vercel (2 Project dari 1 Repo)
+
+Aplikasi ini sudah disesuaikan agar seluruhnya (Frontend + Backend Python ONNX) bisa di-hosting gratis di Vercel Hobby lewat HTTP stateless (`POST /api/detect`) tanpa WebSocket dan tanpa OpenCV di runtime server:
+
+1. **Deploy Project #1 — Backend (`backend/`)**:
+   - Di Vercel Dashboard: **Add New -> Project** -> import repo ini -> set **Root Directory** = `backend`.
+   - Vercel otomatis mendeteksi FastAPI (`backend/main.py`) dan memakai `backend/vercel.json` (`regions: ["sin1"]`) serta `backend/.vercelignore`.
+   - Setelah deploy selesai, uji `https://<domain-backend>.vercel.app/api/health`.
+2. **Deploy Project #2 — Frontend (`frontend/`)**:
+   - Di Vercel Dashboard: **Add New -> Project** -> import repo yang sama -> set **Root Directory** = `frontend` (Framework Preset: **Vite**).
+   - Tambahkan Environment Variable bertipe **Config**: `VITE_SERVER_URL` = `https://<domain-backend>.vercel.app` *(tanpa garis miring di akhir)*.
+   - *(Opsional same-origin tanpa CORS)*: Anda juga bisa menambahkan rewrite `"/api/(.*)" -> "https://<domain-backend>.vercel.app/api/$1"` di `frontend/vercel.json` dan mengosongkan `VITE_SERVER_URL`.
+   - Klik **Deploy** dan uji halaman `/aplikasi`.

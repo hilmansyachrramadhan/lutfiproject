@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createSessionId, detectEndpoint, wsBase } from '../lib/detectApi.js';
 
 const SEND_WIDTH = 640;
+const HTTP_TIMEOUT_MS = 15000;
+const MAX_HTTP_FAILS = 3;
 export const DEMO_SRC = import.meta.env.VITE_DEMO_VIDEO || '/demo.mp4';
 export const DEMO_JSON = import.meta.env.VITE_DEMO_TIMELINE || '/demo.json';
 const INITIAL = { status: 'idle', result: null, frame: null, error: null, fps: 0, latency: 0, mode: 'live' };
@@ -17,17 +20,20 @@ async function loadTimeline(url) {
   }
 }
 
-function wsBase(serverUrl) {
-  const s = serverUrl.trim().replace(/\/$/, '');
-  if (s) return s.replace(/^http/, 'ws');
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+function captureJpegBlob(video, canvas) {
+  if (!video?.videoWidth || !video?.videoHeight) return Promise.resolve(null);
+  canvas.width = SEND_WIDTH;
+  canvas.height = Math.round((SEND_WIDTH * video.videoHeight) / video.videoWidth);
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.65));
 }
 
-/** Mengelola kamera, koneksi WebSocket ke FastAPI, dan hasil deteksi. */
+/** Mengelola kamera, koneksi deteksi ke FastAPI (HTTP stateless / WebSocket stream), dan hasil deteksi. */
 export function useDetector() {
   const [state, setState] = useState(INITIAL);
   const videoRef = useRef(null);
   const wsRef = useRef(null);
+  const abortRef = useRef(null);
   const mediaRef = useRef(null);
   const timerRef = useRef(null);
   const inflightRef = useRef(0); // waktu frame terakhir dikirim, 0 = tidak ada
@@ -42,6 +48,8 @@ export function useDetector() {
     sessionRef.current += 1;
     clearTimeout(timerRef.current);
     cancelAnimationFrame(rafRef.current);
+    abortRef.current?.abort();
+    abortRef.current = null;
     wsRef.current?.close();
     wsRef.current = null;
     mediaRef.current?.getTracks().forEach((t) => t.stop());
@@ -132,41 +140,86 @@ export function useDetector() {
       }
     }
 
-    const path = source === 'stream' ? `/ws/stream?url=${encodeURIComponent(streamUrl)}` : '/ws/detect';
-    const ws = new WebSocket(wsBase(serverUrl) + path);
-    wsRef.current = ws;
     const canvas = document.createElement('canvas');
 
-    const loop = () => {
-      if (stoppedRef.current || wsRef.current !== ws) return;
-      const v = videoRef.current;
-      const busy = inflightRef.current && performance.now() - inflightRef.current < 2000;
-      if (ws.readyState === 1 && v?.videoWidth && !busy) {
-        canvas.width = SEND_WIDTH;
-        canvas.height = Math.round((SEND_WIDTH * v.videoHeight) / v.videoWidth);
-        canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
-        inflightRef.current = performance.now();
-        canvas.toBlob((b) => {
-          if (b && ws.readyState === 1) ws.send(b);
-          else inflightRef.current = 0;
-        }, 'image/jpeg', 0.65);
-      }
-      timerRef.current = setTimeout(loop, 50);
-    };
-
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'config', ...cfgRef.current }));
-    ws.onmessage = (ev) => {
-      if (wsRef.current !== ws) return;
-      const msg = JSON.parse(ev.data);
-      const rtt = inflightRef.current ? performance.now() - inflightRef.current : 0; // waktu kirim -> hasil
-      inflightRef.current = 0;
-      if (msg.type === 'ready') {
-        setState((s) => ({ ...s, status: 'live' }));
-        if (source !== 'stream') loop();
-      } else if (msg.type === 'error') {
+    // Mode stream ESP32-CAM tetap memakai WebSocket /ws/stream (server menarik stream lokal).
+    if (source === 'stream') {
+      const path = `/ws/stream?url=${encodeURIComponent(streamUrl)}`;
+      const ws = new WebSocket(wsBase(serverUrl) + path);
+      wsRef.current = ws;
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'config', ...cfgRef.current }));
+      ws.onmessage = (ev) => {
+        if (wsRef.current !== ws) return;
+        const msg = JSON.parse(ev.data);
+        const rtt = inflightRef.current ? performance.now() - inflightRef.current : 0;
+        inflightRef.current = 0;
+        if (msg.type === 'ready') {
+          setState((s) => ({ ...s, status: 'live' }));
+        } else if (msg.type === 'error') {
+          cleanup();
+          setState({ ...INITIAL, status: 'error', error: msg.code });
+        } else if (msg.type === 'result') {
+          const now = performance.now();
+          const dt = now - lastRef.current;
+          lastRef.current = now;
+          setState((s) => ({
+            ...s,
+            status: 'live',
+            result: { ...msg, rtt },
+            latency: Math.round(s.latency ? 0.8 * s.latency + 0.2 * rtt : rtt),
+            frame: msg.frame ?? s.frame,
+            fps: dt > 0 ? Math.round(0.8 * s.fps + 0.2 * (1000 / dt)) : s.fps,
+          }));
+        }
+      };
+      ws.onclose = () => {
+        if (wsRef.current !== ws || stoppedRef.current) return;
         cleanup();
-        setState({ ...INITIAL, status: 'error', error: msg.code });
-      } else if (msg.type === 'result') {
+        setState({ ...INITIAL, status: 'error', error: 'server' });
+      };
+      return;
+    }
+
+    // Mode kamera & video (tanpa demo.json): HTTP POST /api/detect agar kompatibel penuh dengan Vercel Serverless.
+    const httpSessionId = createSessionId();
+    let failCount = 0;
+
+    const tickHttp = async () => {
+      if (stoppedRef.current || sessionRef.current !== sid) return;
+      const blob = await captureJpegBlob(videoRef.current, canvas);
+      if (stoppedRef.current || sessionRef.current !== sid) return;
+      if (!blob) {
+        timerRef.current = setTimeout(tickHttp, 50);
+        return;
+      }
+
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      const timeoutId = setTimeout(() => ctrl.abort(), HTTP_TIMEOUT_MS);
+      const t0 = performance.now();
+
+      try {
+        const res = await fetch(detectEndpoint(serverUrl, cfgRef.current), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'image/jpeg',
+            'X-Session-Id': httpSessionId,
+          },
+          body: blob,
+          signal: ctrl.signal,
+        });
+        clearTimeout(timeoutId);
+        if (stoppedRef.current || sessionRef.current !== sid) return;
+
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const msg = await res.json();
+        if (stoppedRef.current || sessionRef.current !== sid) return;
+
+        failCount = 0;
+        const rtt = performance.now() - t0;
         const now = performance.now();
         const dt = now - lastRef.current;
         lastRef.current = now;
@@ -175,16 +228,28 @@ export function useDetector() {
           status: 'live',
           result: { ...msg, rtt },
           latency: Math.round(s.latency ? 0.8 * s.latency + 0.2 * rtt : rtt),
-          frame: msg.frame ?? s.frame,
           fps: dt > 0 ? Math.round(0.8 * s.fps + 0.2 * (1000 / dt)) : s.fps,
         }));
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (stoppedRef.current || sessionRef.current !== sid) return;
+        if (err?.name === 'AbortError') {
+          // Timeout (misal cold start awal): hitung sebagai kegagalan sementara.
+        }
+        failCount += 1;
+        if (failCount >= MAX_HTTP_FAILS) {
+          cleanup();
+          setState({ ...INITIAL, status: 'error', error: 'server' });
+          return;
+        }
+      }
+
+      if (!stoppedRef.current && sessionRef.current === sid) {
+        timerRef.current = setTimeout(tickHttp, 50);
       }
     };
-    ws.onclose = () => {
-      if (wsRef.current !== ws || stoppedRef.current) return;
-      cleanup();
-      setState({ ...INITIAL, status: 'error', error: 'server' });
-    };
+
+    tickHttp();
   }, [cleanup]);
 
   const sendConfig = useCallback((cfg) => {

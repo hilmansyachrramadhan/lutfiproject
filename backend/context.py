@@ -14,9 +14,9 @@ import os
 from collections import deque
 from pathlib import Path
 
-import cv2
 import numpy as np
 import onnxruntime as ort
+from PIL import Image
 
 BASE = Path(__file__).parent
 CONTEXT_MODEL = os.getenv("CONTEXT_MODEL", str(BASE / "smart_glasses.onnx"))
@@ -58,7 +58,9 @@ class ContextModel:
         self.predict(np.zeros((224, 224, 3), np.uint8))       # warm-up
 
     def predict(self, frame_bgr: np.ndarray):
-        rgb = cv2.cvtColor(cv2.resize(frame_bgr, (INPUT_SIZE, INPUT_SIZE)), cv2.COLOR_BGR2RGB)
+        rgb = np.asarray(
+            Image.fromarray(frame_bgr[:, :, ::-1]).resize((INPUT_SIZE, INPUT_SIZE), Image.Resampling.BILINEAR)
+        )
         x = ((rgb.astype(np.float32) / 255.0 - MEAN) / STD).transpose(2, 0, 1)[None]
         io_l, w_l = self.s.run(self.out, {self.inp: np.ascontiguousarray(x)})
         io_p, w_p = _softmax(io_l[0]), _softmax(w_l[0])

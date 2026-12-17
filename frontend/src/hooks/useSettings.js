@@ -21,7 +21,13 @@ export const DEFAULTS = {
 export function useSettings(forcedSource) {
   const [settings, setSettings] = useState(() => {
     try {
-      return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}'), ...(forcedSource ? { source: forcedSource } : {}) };
+      const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+      return {
+        ...DEFAULTS,
+        ...saved,
+        serverUrl: saved.serverUrl || DEFAULTS.serverUrl,
+        ...(forcedSource ? { source: forcedSource } : {}),
+      };
     } catch {
       return { ...DEFAULTS, ...(forcedSource ? { source: forcedSource } : {}) };
     }

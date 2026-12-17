@@ -24,7 +24,6 @@ const STATUS_LABEL = { idle: 'Siap', connecting: 'Menghubungkan', live: 'Aktif',
 const MODES = [['video', 'Hasil video project'], ['camera', 'Coba kamera live']];
 const SCENARIOS = [
   ['demo', 'Trotoar dan penyeberangan', 'Pejalan kaki, tiang, dan kendaraan di luar ruangan.'],
-  ['indoor', 'Koridor dan tangga', 'Pintu, tangga, dan perabot di dalam ruangan.'],
 ];
 
 function bannerOf(det, source) {
@@ -201,7 +200,7 @@ export default function AppPage() {
               </div>
             )}
 
-            {isVideo && !KIOSK && (
+            {isVideo && !KIOSK && SCENARIOS.length > 1 && (
               <div className="scenarios">
                 {SCENARIOS.map(([k, title, desc]) => (
                   <button key={k} type="button" aria-pressed={settings.scenario === k} onClick={() => begin({ scenario: k })}>
