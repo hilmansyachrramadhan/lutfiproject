@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSettings } from './hooks/useSettings';
-import { useDetector } from './hooks/useDetector';
-import { useFeedback } from './hooks/useFeedback';
-import StatusBanner from './components/StatusBanner';
-import ContextChip from './components/ContextChip';
-import ZoneRadar from './components/ZoneRadar';
-import CameraView from './components/CameraView';
-import SettingsSheet from './components/SettingsSheet';
-import navxLogo from './assets/navx-logo.png';
-
-// Parameter URL untuk pameran:  ?mode=video  |  ?mode=camera  |  ?kiosk=1 (video otomatis, tanpa tombol)
-const params = new URLSearchParams(location.search);
-const KIOSK = params.get('kiosk') === '1';
-const FORCED = ['camera', 'video'].includes(params.get('mode')) ? params.get('mode') : KIOSK ? 'video' : null;
+import { useSettings } from '../hooks/useSettings';
+import { useDetector } from '../hooks/useDetector';
+import { useFeedback } from '../hooks/useFeedback';
+import StatusBanner from '../components/StatusBanner';
+import ContextChip from '../components/ContextChip';
+import ZoneRadar from '../components/ZoneRadar';
+import CameraView from '../components/CameraView';
+import SettingsSheet from '../components/SettingsSheet';
+import navxLogo from '../assets/navx-logo.png';
+import { KIOSK, FORCED } from '../lib/urlParams.js';
 
 const ERRORS = {
   'camera-denied': 'Izin kamera ditolak. Izinkan kamera di pengaturan browser, lalu coba lagi.',
@@ -37,7 +33,7 @@ function bannerOf(det, source) {
   return { level: det.result.level, text: det.result.message };
 }
 
-export default function App() {
+export default function AppPage() {
   const [settings, update] = useSettings(FORCED);
   const det = useDetector();
   const fb = useFeedback(settings);
