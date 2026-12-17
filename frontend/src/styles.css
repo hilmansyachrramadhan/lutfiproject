@@ -1,9 +1,21 @@
 /* Pandu: tema terang, kontras tinggi. Huruf Atkinson Hyperlegible untuk low vision. */
 :root { --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --card: #fff; --teal: #0f766e; --indigo: #4338ca;
-  --rose: #be123c; --amber: #b45309; --shadow: 0 18px 40px -24px rgb(15 23 42 / .28); color-scheme: light; }
+  --rose: #be123c; --amber: #b45309; --shadow: 0 18px 40px -24px rgb(15 23 42 / .28); color-scheme: light;
+  --bg-gradient: linear-gradient(135deg, #f8fafc, #f0fdfa 55%, #eef2ff);
+  --start-gradient: linear-gradient(135deg, #fff, #f0fdfa 60%, #e0e7ff);
+  --radius-pill: 999px; --maxw-page: 1280px;
+  --font-display: 'Lexend', 'Atkinson Hyperlegible', system-ui, sans-serif; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e2e8f0; --muted: #94a3b8; --line: #1e293b; --card: #16202e;
+  --teal: #2dd4bf; --indigo: #818cf8; --rose: #fb7185; --amber: #fbbf24;
+  --shadow: 0 18px 40px -24px rgb(0 0 0 / .65);
+  --bg-gradient: linear-gradient(135deg, #0b1220, #0f1b1a 55%, #121229);
+  --start-gradient: linear-gradient(135deg, #16202e, #0f1b1a 60%, #121229);
+}
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; color: var(--ink); font: 1rem/1.5 'Atkinson Hyperlegible', system-ui, sans-serif;
-  background: linear-gradient(135deg, #f8fafc, #f0fdfa 55%, #eef2ff) fixed; }
+  background: var(--bg-gradient) fixed; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:active { transform: scale(.98); }
@@ -44,7 +56,7 @@ ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .box span { position: absolute; left: -3px; bottom: 100%; padding: 1px 8px; border-radius: 6px 6px 6px 0; white-space: nowrap; font-size: .8rem; font-weight: 700; color: #fff; background: var(--teal); }
 .box--warning span { background: var(--amber); } .box--danger span { background: var(--rose); }
 .start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; padding: clamp(14px, 4vw, 40px);
-  background: linear-gradient(135deg, #fff, #f0fdfa 60%, #e0e7ff); }
+  background: var(--start-gradient); }
 .start p { max-width: 45ch; color: var(--muted); }
 
 .controls { display: flex; flex-wrap: wrap; gap: 8px; }
