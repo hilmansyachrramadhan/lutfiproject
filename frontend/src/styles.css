@@ -1,0 +1,90 @@
+/* Pandu: tema terang, kontras tinggi. Huruf Atkinson Hyperlegible untuk low vision. */
+:root { --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --card: #fff; --teal: #0f766e; --indigo: #4338ca;
+  --rose: #be123c; --amber: #b45309; --shadow: 0 18px 40px -24px rgb(15 23 42 / .28); color-scheme: light; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; color: var(--ink); font: 1rem/1.5 'Atkinson Hyperlegible', system-ui, sans-serif;
+  background: linear-gradient(135deg, #f8fafc, #f0fdfa 55%, #eef2ff) fixed; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:active { transform: scale(.98); }
+:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 1.05rem; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.app { max-width: 1280px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 40px; display: grid; gap: 20px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { font-size: 1.8rem; line-height: 1.1; color: var(--teal); }
+.brand small { display: block; font-size: .9rem; font-weight: 400; color: var(--muted); }
+.brand-logo { display: block; height: 52px; width: auto; }
+.modes { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: #e2e8f0; }
+.modes button, .pill { min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; }
+.modes button[aria-checked='true'] { background: var(--card); color: var(--indigo); box-shadow: var(--shadow); }
+.pill { background: var(--card); border: 1px solid var(--line); }
+.pill--on { background: #ccfbf1; border-color: #99f6e4; color: var(--teal); }
+.intro { max-width: 70ch; color: var(--muted); }
+.layout, .col { display: grid; gap: 16px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) { .layout { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.card, .banner, .scenarios button { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }
+.card { padding: 20px; display: grid; gap: 12px; }
+.empty, .field small { color: var(--muted); font-weight: 400; }
+
+.banner { display: flex; align-items: center; gap: 16px; min-height: 104px; padding: 18px 20px; }
+.banner__icon { flex: none; width: 44px; height: 44px; color: var(--teal); }
+.banner__label { font-size: .85rem; color: var(--muted); }
+.banner__text { font-size: clamp(1.3rem, 3vw, 1.9rem); font-weight: 700; line-height: 1.2; }
+.banner--warning { background: #fffbeb; border-color: #fcd34d; } .banner--warning svg { color: var(--amber); }
+.banner--danger, .banner--error { background: #fff1f2; border-color: var(--rose); color: #881337; } .banner--danger svg, .banner--error svg { color: var(--rose); }
+
+.camera { position: relative; width: 100%; overflow: hidden; border-radius: 28px; background: #1e293b; box-shadow: var(--shadow); }
+.camera video, .camera img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.camera video.is-hidden, .camera--blind video, .camera--blind img { opacity: 0; }
+.guide { position: absolute; top: 0; bottom: 0; border-left: 1.5px dashed rgb(255 255 255 / .5); }
+.box { position: absolute; border: 3px solid var(--teal); border-radius: 8px; }
+.box--warning { border-color: var(--amber); } .box--danger { border-color: var(--rose); }
+.box span { position: absolute; left: -3px; bottom: 100%; padding: 1px 8px; border-radius: 6px 6px 6px 0; white-space: nowrap; font-size: .8rem; font-weight: 700; color: #fff; background: var(--teal); }
+.box--warning span { background: var(--amber); } .box--danger span { background: var(--rose); }
+.start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; padding: clamp(14px, 4vw, 40px);
+  background: linear-gradient(135deg, #fff, #f0fdfa 60%, #e0e7ff); }
+.start p { max-width: 45ch; color: var(--muted); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { min-height: 52px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 700; }
+.btn--main { background: var(--teal); border-color: var(--teal); color: #fff; }
+.scenarios { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.scenarios button { display: grid; gap: 4px; padding: 16px 18px; text-align: left; }
+.scenarios button[aria-pressed='true'] { border: 2px solid var(--teal); }
+.scenarios span, .det span { display: block; font-size: .9rem; color: var(--muted); }
+.det { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: #f8fafc; border: 1px solid var(--line); }
+.det b { color: var(--teal); white-space: nowrap; }
+.det--warning { background: #fffbeb; border-color: #fcd34d; } .det--warning b { color: var(--amber); }
+.det--danger { background: #fff1f2; border-color: #fda4af; } .det--danger b { color: var(--rose); }
+
+.radar { position: relative; display: grid; grid-template-columns: 2.4rem repeat(3, 1fr); gap: 8px; height: 260px; }
+.radar__scale { position: relative; font-size: .85rem; color: var(--muted); }
+.radar__scale span { position: absolute; right: 0; transform: translateY(50%); }
+.lane { position: relative; overflow: hidden; border-radius: 18px; background: var(--card); border: 2px solid var(--line); }
+.lane__name, .lane__you { position: absolute; width: 100%; margin: 0; text-align: center; font-size: .9rem; }
+.lane__name { top: 8px; } .lane__you { bottom: 6px; }
+.lane__tick { position: absolute; left: 0; right: 0; border-top: 1px dashed #cbd5e1; }
+.lane--info { border-color: var(--teal); } .lane--warning { border-color: var(--amber); background: #fffbeb; } .lane--danger { border-color: var(--rose); background: #fff1f2; }
+.chip { position: absolute; left: 50%; transform: translate(-50%, 50%); max-width: calc(100% - 6px); padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; font-size: .8rem; font-weight: 700; color: #fff; background: var(--teal); }
+.chip--warning { background: var(--amber); } .chip--danger { background: var(--rose); }
+
+.sheet { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 24px; color: var(--ink); }
+.sheet::backdrop { background: rgb(15 23 42 / .4); }
+.sheet__body { display: grid; gap: 16px; padding: 22px; }
+.field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; font-weight: 700; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.check input { flex: none; width: 24px; height: 24px; accent-color: var(--teal); }
+input[type='range'] { width: 100%; height: 32px; accent-color: var(--indigo); }
+input[type='text'] { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #cbd5e1; }
+.app--kiosk { max-width: 1600px; }
+
+/* Status lingkungan (indoor/outdoor + cuaca) */
+.ctx { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+.ctx__label { font-size: .85rem; color: var(--muted); }
+.ctx__where { font-size: 1.15rem; }
+.ctx__weather { font-size: 1.05rem; font-weight: 700; padding: 2px 12px; border-radius: 999px; background: #e0e7ff; color: var(--indigo); }
+.ctx--outdoor { border-color: #99f6e4; background: #f0fdfa; }
+.ctx--indoor { border-color: #c7d2fe; background: #eef2ff; }
+.ctx--wait .ctx__where { color: var(--muted); font-weight: 400; }
