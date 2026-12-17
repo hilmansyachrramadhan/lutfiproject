@@ -4,7 +4,7 @@ export default function SessionStats({ totalDetections, hazardCount, elapsedLabe
       <h2>Statistik sesi</h2>
       <div className="stats-card__grid">
         <div><strong>{elapsedLabel}</strong><span>Durasi sesi</span></div>
-        <div><strong>{totalDetections}</strong><span>Objek terdeteksi</span></div>
+        <div><strong>{totalDetections}</strong><span>Peringatan diucapkan</span></div>
         <div><strong>{hazardCount}</strong><span>Peringatan bahaya</span></div>
       </div>
     </section>

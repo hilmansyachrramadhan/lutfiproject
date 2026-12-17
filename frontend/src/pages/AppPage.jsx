@@ -10,7 +10,7 @@ import SettingsSheet from '../components/SettingsSheet';
 import SessionStats from '../components/SessionStats';
 import { useSessionStats } from '../hooks/useSessionStats.js';
 import navxLogo from '../assets/navx-logo.png';
-import { KIOSK, FORCED } from '../lib/urlParams.js';
+import { KIOSK, getForcedMode } from '../lib/urlParams.js';
 
 const ERRORS = {
   'camera-denied': 'Izin kamera ditolak. Izinkan kamera di pengaturan browser, lalu coba lagi.',
@@ -36,11 +36,17 @@ function bannerOf(det, source) {
 }
 
 export default function AppPage() {
+  // Dibekukan untuk masa hidup komponen ini (bukan konstanta modul): setiap kali
+  // AppPage dipasang ulang (mis. pindah halaman lalu kembali ke /aplikasi), nilainya
+  // dibaca ulang dari URL saat itu lewat getForcedMode().
+  const [FORCED] = useState(() => getForcedMode());
   const [settings, update] = useSettings(FORCED);
   const det = useDetector();
   const fb = useFeedback(settings);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [log, setLog] = useState([]);
+  const [statLog, setStatLog] = useState([]); // sama isinya dengan log, tapi tidak pernah dipotong — dasar hitungan statistik sesi
+  const [sessionId, setSessionId] = useState(0); // bertambah tiap begin() benar-benar memulai sesi baru
   const [paused, setPaused] = useState(false);
   const [unlocked, setUnlocked] = useState(() => navigator.userActivation?.hasBeenActive ?? false);
   const bootRef = useRef(false);
@@ -49,7 +55,7 @@ export default function AppPage() {
   const banner = bannerOf(det, settings.source);
   const detections = det.result?.detections ?? [];
   const isVideo = settings.source === 'video';
-  const stats = useSessionStats(log, running);
+  const stats = useSessionStats(statLog, running, sessionId);
 
   // Satu sentuhan membuka izin suara browser, lalu memulai sumber yang dipilih.
   const begin = useCallback((patch = {}) => {
@@ -58,6 +64,8 @@ export default function AppPage() {
     setUnlocked(true);
     setPaused(false);
     setLog([]);
+    setStatLog([]);
+    setSessionId((id) => id + 1);
     fb.reset();
     fb.speak(next.source === 'video' ? 'Memutar video demo.' : 'Pandu aktif. Arahkan kamera ke depan.');
     det.start(next);
@@ -68,6 +76,7 @@ export default function AppPage() {
     if (source === settings.source) return;
     stop();
     setLog([]);
+    setStatLog([]);
     update({ source });
   };
   const togglePause = () => {
@@ -99,12 +108,19 @@ export default function AppPage() {
     return () => { window.removeEventListener('pointerdown', h); window.removeEventListener('keydown', h); };
   }, [unlocked, running]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Umumkan hasil baru
+  // Umumkan hasil baru. `log` (tampilan, dipotong 6 terbaru) dan `statLog` (statistik
+  // sesi, tidak pernah dipotong) ditambah bersamaan dari kejadian yang sama.
   useEffect(() => {
     if (!det.result) return;
     const msg = fb.handle(det.result);
-    if (msg) setLog((l) => [{ id: Date.now(), text: msg, level: det.result.level, at: new Date() }, ...l].slice(0, 6));
+    if (msg) {
+      setLog((l) => [{ id: Date.now(), text: msg, level: det.result.level, at: new Date() }, ...l].slice(0, 6));
+      setStatLog((l) => [...l, { level: det.result.level }]);
+    }
   }, [det.result]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Hentikan suara/audio yang masih berjalan bila pengguna pindah ke halaman lain.
+  useEffect(() => () => fb.reset(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Umumkan gangguan, lalu coba menyambung lagi otomatis (penting untuk pameran yang dibiarkan menyala)
   useEffect(() => {
@@ -133,9 +149,14 @@ export default function AppPage() {
     fb.speak('Halo, ini suara Pandu. Lubang jalan kiri 3 meter, orang depan 2 meter.', { interrupt: true });
   };
 
+  // Di luar mode kiosk, /aplikasi sudah dibungkus <main> oleh Layout — pakai <div> di sini
+  // supaya tidak ada dua landmark "main" bersarang. Mode kiosk tidak punya Layout sama
+  // sekali, jadi butuh <main>-nya sendiri.
+  const Shell = KIOSK ? 'main' : 'div';
+
   return (
     <>
-      <main className={`app ${KIOSK ? 'app--kiosk' : ''}`}>
+      <Shell className={`app ${KIOSK ? 'app--kiosk' : ''}`}>
         <header className="top">
           <h1 className="brand"><img src={navxLogo} alt="NavX" className="brand-logo" /><small>Navigasi bantu berbasis computer vision</small></h1>
           {!KIOSK && (
@@ -234,7 +255,7 @@ export default function AppPage() {
             </section>
           </aside>
         </div>
-      </main>
+      </Shell>
 
       <SettingsSheet open={sheetOpen} onClose={() => setSheetOpen(false)} settings={settings}
                      update={update} onTestVoice={testVoice} running={running} />

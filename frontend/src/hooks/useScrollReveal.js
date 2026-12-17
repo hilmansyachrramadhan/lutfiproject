@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 
-export function useScrollReveal(ref, { threshold = 0.2 } = {}) {
+export function useScrollReveal(ref, { threshold = 0 } = {}) {
   const [visible, setVisible] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || typeof IntersectionObserver === 'undefined'
   );
   useEffect(() => {
     if (visible || !ref.current) return;

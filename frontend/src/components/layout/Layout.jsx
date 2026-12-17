@@ -7,7 +7,7 @@ export default function Layout() {
     <>
       <a href="#main" className="skip-link">Langsung ke konten</a>
       <Navbar />
-      <main id="main"><Outlet /></main>
+      <main id="main" tabIndex={-1}><Outlet /></main>
       <Footer />
     </>
   );
